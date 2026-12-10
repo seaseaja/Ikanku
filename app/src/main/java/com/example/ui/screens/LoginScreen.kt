@@ -99,8 +99,12 @@ fun LoginScreen(
         }
 
         if (isValid) {
-            // ✅ TAMBAHAN: Cek hardcoded admin credentials
-            if (email.trim() == "admin@mai.com" && password == "admin#123") {
+            // Optional demo admin for local testing, configured in .env (DEMO_ADMIN_EMAIL /
+            // DEMO_ADMIN_PASSWORD). "disabled" by default, so release builds contain no admin login.
+            val demoEmail = com.example.BuildConfig.DEMO_ADMIN_EMAIL
+            val demoPassword = com.example.BuildConfig.DEMO_ADMIN_PASSWORD
+            if (demoEmail.contains("@") && demoPassword.isNotBlank() &&
+                email.trim().equals(demoEmail, ignoreCase = true) && password == demoPassword) {
                 isLoggingIn = false
                 onLoginSuccess("admin")
                 return
@@ -440,10 +444,14 @@ fun LoginScreen(
                             .background(Color.White)
                             .border(BorderStroke(1.5.dp, Color(0xFFD5DBE4)), CircleShape)
                             .clickable {
-                                // Simulate OAuth Login
-                                email = "admin@mail.com"
-                                password = "rahasia"
-                                handleAuthentication()
+                                // Google sign-in is not wired up yet: fill the demo account from .env, if any.
+                                if (com.example.BuildConfig.DEMO_ADMIN_EMAIL.contains("@")) {
+                                    email = com.example.BuildConfig.DEMO_ADMIN_EMAIL
+                                    password = com.example.BuildConfig.DEMO_ADMIN_PASSWORD
+                                    handleAuthentication()
+                                } else {
+                                    emailError = "Login Google belum tersedia, gunakan email dan password."
+                                }
                             }
                             .testTag("btn_login_google"),
                         contentAlignment = Alignment.Center

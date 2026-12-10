@@ -97,7 +97,7 @@ class JastipRepository(private val jastipDao: JastipDao) {
                 
                 jastipDao.insertUser(UserAccount(
                     email = email, 
-                    password = password, 
+                    password = PasswordHasher.hash(password), 
                     role = finalRole, 
                     fullName = finalFullName, 
                     phoneNumber = finalPhoneNumber
@@ -115,7 +115,10 @@ class JastipRepository(private val jastipDao: JastipDao) {
             // FALLBACK KE LOKAL jika server mati
             val localUser = jastipDao.getUserByEmail(email)
             if (localUser != null) {
-                if (localUser.password == password) {
+                if (PasswordHasher.verify(password, localUser.password)) {
+                    if (!PasswordHasher.isHashed(localUser.password)) {
+                        jastipDao.insertUser(localUser.copy(password = PasswordHasher.hash(password)))
+                    }
                     AuthResponse(
                         status = "success", 
                         message = "Login Offline (Server tidak terjangkau)", 
@@ -144,12 +147,12 @@ class JastipRepository(private val jastipDao: JastipDao) {
                     // Jika user sudah ada (upgrade), pertahankan data profile lain
                     jastipDao.insertUser(existingUser.copy(
                         role = role, 
-                        password = password.ifEmpty { existingUser.password }, 
+                        password = if (password.isEmpty()) existingUser.password else PasswordHasher.hash(password), 
                         fullName = fullName.ifEmpty { existingUser.fullName },
                         phoneNumber = phoneNumber.ifEmpty { existingUser.phoneNumber }
                     ))
                 } else {
-                    jastipDao.insertUser(UserAccount(email, password, role, fullName = fullName, phoneNumber = phoneNumber))
+                    jastipDao.insertUser(UserAccount(email, PasswordHasher.hash(password), role, fullName = fullName, phoneNumber = phoneNumber))
                 }
             } else if (response.message.contains("sudah ada", ignoreCase = true) || 
                        response.message.contains("terdaftar", ignoreCase = true)) {
@@ -276,19 +279,20 @@ class JastipRepository(private val jastipDao: JastipDao) {
             ))
         }
 
-        // Prepopulate default admin user if not exists
-        val existingAdmin = jastipDao.getUserByEmail("admin@mai.com")
-        if (existingAdmin == null) {
+        jastipDao.deleteLegacySeededAdmin()
+
+        // Optional demo admin for local testing, configured in .env (DEMO_ADMIN_EMAIL / DEMO_ADMIN_PASSWORD).
+        // No admin account is created by default, so offline login cannot be used as a backdoor.
+        val demoEmail = com.example.BuildConfig.DEMO_ADMIN_EMAIL
+        val demoPassword = com.example.BuildConfig.DEMO_ADMIN_PASSWORD
+        if (demoEmail.contains("@") && demoPassword.isNotBlank() && jastipDao.getUserByEmail(demoEmail) == null) {
             jastipDao.insertUser(UserAccount(
-                email = "admin@mai.com",
-                password = "admin#123",
+                email = demoEmail,
+                password = PasswordHasher.hash(demoPassword),
                 role = "admin",
-                fullName = "Admin Utama",
-                phoneNumber = "081234567890"
+                fullName = "Admin Demo",
+                phoneNumber = ""
             ))
-        } else if (existingAdmin.role != "admin") {
-            // Fix legacy admin role if already inserted with wrong role
-            jastipDao.insertUser(existingAdmin.copy(role = "admin", password = "admin#123"))
         }
     }
 

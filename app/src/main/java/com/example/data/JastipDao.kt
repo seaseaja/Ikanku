@@ -60,6 +60,10 @@ interface JastipDao {
     @Query("SELECT * FROM user_accounts WHERE email = :email")
     suspend fun getUserByEmail(email: String): UserAccount?
 
+    /** Removes the admin account that older app versions seeded with a hardcoded password. */
+    @Query("DELETE FROM user_accounts WHERE email = 'admin@mai.com' AND role = 'admin' AND fullName = 'Admin Utama'")
+    suspend fun deleteLegacySeededAdmin()
+
     @Query("SELECT * FROM user_accounts WHERE email = :email")
     fun getUserByEmailFlow(email: String): Flow<UserAccount?>
 

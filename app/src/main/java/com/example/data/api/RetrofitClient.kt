@@ -1,5 +1,6 @@
 package com.example.data.api
 
+import com.example.BuildConfig
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
@@ -10,7 +11,8 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    private const val BASE_URL = "http://10.0.2.2/IkanKu/"
+    // Set API_BASE_URL in .env; 10.0.2.2 is the host machine as seen from the Android emulator.
+    private val BASE_URL = BuildConfig.API_BASE_URL.ifBlank { "http://10.0.2.2/IkanKu/" }.let { if (it.endsWith("/")) it else "$it/" }
 
 
 
@@ -19,7 +21,8 @@ object RetrofitClient {
         .build()
 
     private val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // Request bodies contain passwords: only log them in debug builds.
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()

@@ -1,32 +1,38 @@
-# Panduan Login Akun IkanKu
+# IkanKu
 
-Aplikasi ini menggunakan **Role-based Simulation** (Simulasi Peran) yang dapat dipilih langsung melalui antarmuka Login.
+An Android app for buying fresh fish through local "jastip" (personal shopper) partners, built with
+**Kotlin** and **Jetpack Compose**. Customers order from fish markets, jastipers pick up and deliver,
+and an admin dashboard oversees the platform.
 
-Tidak diperlukan email/password khusus yang terdaftar di sistem backend, Anda bebas menggunakan kombinasi valid apa pun untuk masuk ke akun yang diinginkan.
+## Features
 
----
+- Two customer-facing roles chosen on the login screen: **Pelanggan** (customer) and **Jastiper** (partner)
+- Customer: home feed, market news & recipes, cart, checkout, payment instructions, wallet top-up,
+  transaction PIN, order details and rating, saved addresses, chat with jastipers, live sessions
+- Jastiper: seller-style dashboard to manage pickup offers, orders, commission and chats
+- Admin dashboard
+- Offline-first data with Room; syncs with a PHP/MySQL REST backend via Retrofit + Moshi
+- Offline login falls back to a local cache that stores only PBKDF2 password hashes
 
-### 1. Akun Pelanggan (User Biasa)
-- **Role Tab**: Pastikan tab **"Pelanggan"** aktif (terpilih biru) di halaman login.
-- **Email**: `customer@ikanku.id` *(atau format email valid apa saja)*
-- **Password**: Bebas (minimal 8 karakter, contoh: `12345abc`)
+## Tech
 
-### 2. Akun Jastiper (Partner Jastip)
-- **Role Tab**: Pilih tab **"Jastiper"** di halaman login.
-- **Email**: `jastiper@ikanku.id` *(atau format email valid apa saja)*
-- **Password**: Bebas (minimal 8 karakter, contoh: `12345abc`)
->[!NOTE]
-> Setelah login sebagai Jastiper, Anda berkesempatan mengelola tawaran antar, mengatur komisi jastip layaknya penjual (seller dashboard).
+Kotlin · Jetpack Compose (Material 3) · Room · Retrofit · Moshi · OkHttp · Coroutines/Flow ·
+Robolectric · Secrets Gradle Plugin
 
-### 3. Akun Ekspedisi (Kurir)
-- **Role Tab**: Pilih tab **"Kurir"** pada opsi role selection (berada di ujung kanan).
-- **Email**: `kurir@ikanku.id` *(atau format email valid apa saja)*
-- **Password**: Bebas (minimal 8 karakter, contoh: `12345abc`)
->[!NOTE]
-> Layar ini khusus didesain untuk kurir melacak detail pengantaran alamat (Drop-Off/Pick-Up), rute map simulasi, serta pelaporan keluhan/kendala jalan raya.
+## Build & run
 
----
+1. Open the project in Android Studio (JDK 17, Android SDK 37).
+2. Copy `.env.example` to `.env` and set `API_BASE_URL` to your backend
+   (`http://10.0.2.2/IkanKu/` reaches XAMPP on your computer from the emulator).
+3. Run the `app` configuration, or from the command line:
 
-**Catatan Umum**: 
-1. Demi mempermudah pengujian (testing), simulasi *Log out* akan diarahkan kembali ke layar Login ini untuk mereset seluruh data sesi *role*.
-2. Semua akun *(termasuk akun baru dari proses pendaftaran Jastip multi-step)* bersumber dari penunjukan role lokal perangkat (UI layer).
+```bash
+./gradlew assembleDebug        # build the APK
+./gradlew testDebugUnitTest    # unit + Robolectric tests
+```
+
+The app expects the IkanKu PHP/MySQL backend (login, register, orders) at `API_BASE_URL`; the backend is
+not part of this repository. For local UI testing without it, set `DEMO_ADMIN_EMAIL` and
+`DEMO_ADMIN_PASSWORD` in `.env` to create a demo admin account in the local database.
+
+Release builds read the signing key from `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD`.
